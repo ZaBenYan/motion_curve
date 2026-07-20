@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>新東方・流動之意</title>
+    <style>
+        /* 基礎樣式：定義 9:16 比例與直立畫面 */
+        :root {
+            --bg-color: #0c1a2c; /* 深邃的水池底色 */
+            --water-tint: rgba(27, 58, 86, 0.6); /* 水面藍綠色調 */
+            --text-color: rgba(255, 252, 230, 0.8); /* 米金色書法的通透感 */
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000; /* 背景全黑以突顯主體 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: "Noto Serif TC", serif; /* 預設使用宋體類書法風格 */
+        }
+
+        /* 9:16 主容器，適應不同螢幕但保持比例 */
+        .main-container {
+            position: relative;
+            width: 100dvw;
+            height: 177.78dvw; /* 16/9 = 1.7778 */
+            max-height: 100dvh;
+            max-width: 56.25dvh; /* 9/16 = 0.5625 */
+            background-color: var(--bg-color);
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+        }
+
+        /* 水池背景與層次 */
+        #water-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            background: radial-gradient(circle at 50% 100%, #1a3c61 0%, #0c1a2c 100%);
+            cursor: pointer;
+        }
+
+        /* 水面微妙紋理疊加 */
+        #water-container::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"%3E%3Cdefs%3E%3Cpattern id="p" patternUnits="userSpaceOnUse" width="100" height="100"%3E%3Cpath d="M0,50 a1,1 0 0,0 100,0 a1,1 0 0,0 -100,0" stroke-width="0.05" stroke="%23ffffff11" fill="none" /%3E%3C/pattern%3E%3C/defs%3E%3Crect width="100" height="100" fill="url(%23p)" /%3E%3C/svg%3E');
+            opacity: 0.4;
+            filter: blur(1px);
+        }
+
+        /* 書法文字容器 */
+        #characters-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* 讓點擊穿透文字 */
+        }
+
+        /* 書法文字樣式與動畫 */
+        .character {
+            position: absolute;
+            color: var(--text-color);
+            font-size: 2rem;
+            font-weight: 300;
+            user-select: none;
+            opacity: 0;
+            transform-origin: center center;
+            /* 這裡使用 Google Fonts 的宋體來模擬書法感，
+               如果有特定的書法字體（如華康行書）在本地端，
+               可以替換為具體名稱。 */
+            font-family: "Noto Serif TC", serif;
+            animation: floatAndFade 15s infinite ease-in-out;
+        }
+
+        @keyframes floatAndFade {
+            0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.7; }
+            50% { transform: translate(20px, -40px) rotate(5deg); opacity: 0.9; }
+            90% { opacity: 0.7; }
+            100% { transform: translate(-10px, -80px) rotate(-3deg); opacity: 0; }
+        }
+
+        /* 水波紋效果 */
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            background: transparent;
+            transform: translate(-50%, -50%) scale(0);
+            animation: rippleEffect 0.8s ease-out;
+            pointer-events: none;
+        }
+
+        @keyframes rippleEffect {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 1; border-width: 2px; }
+            100% { transform: translate(-50%, -50%) scale(4); opacity: 0; border-width: 0.5px; }
+        }
+
+        /* 音樂控制按鈕與 UI 元件 */
+        #music-toggle {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-color);
+            border: 1px solid rgba(255, 252, 230, 0.3);
+            border-radius: 50%;
+            width: 44px; height: 44px;
+            font-size: 1.2rem;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer;
+            z-index: 10;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s;
+        }
+
+        #music-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* 載入/開始介面 */
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-color);
+            z-index: 100;
+            cursor: pointer;
+            transition: opacity 1s;
+        }
+
+        #start-screen h1 { font-size: 1.5rem; font-weight: 400; letter-spacing: 0.2rem; }
+        #start-screen p { font-size: 0.9rem; opacity: 0.7; margin-top: 10px; }
+
+    </style>
+    <!-- 引入 Google Fonts - Noto Serif TC (宋體/明體) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="main-container">
+        <!-- 開始介面（處理瀏覽器自動播放限制） -->
+        <div id="start-screen">
+            <h1>新東方・流動之意</h1>
+            <p>點擊水面開始</p>
+        </div>
+
+        <!-- 水池與互動區域 -->
+        <div id="water-container">
+            <div id="characters-container"></div>
+        </div>
+
+        <!-- 音樂控制與音訊 -->
+        <button id="music-toggle">🔊</button>
+        <audio id="bg-music" loop preload="auto">
+            <!-- 這裡使用一個公用的古箏音樂連結。您也可以將其替換為您自己的 mp3 檔案 -->
+            <source src="https://assets.mixkit.co/music/preview/mixkit-traditional-chinese-guzheng-137.mp3" type="audio/mpeg">
+            您的瀏覽器不支援音訊元件。
+        </audio>
+    </div>
+
+    <script>
+        // 定義要漂浮的書法字
+        const calligraphyWords = ['靜', '流', '水', '意', '境', '逸', '東', '方', '遠', '韻', '融', '和'];
+        const container = document.getElementById('water-container');
+        const charContainer = document.getElementById('characters-container');
+        const music = document.getElementById('bg-music');
+        const musicToggle = document.getElementById('music-toggle');
+        const startScreen = document.getElementById('start-screen');
+
+        // 生成隨機位置和延遲的書法字
+        function createCharacters() {
+            calligraphyWords.forEach((word, index) => {
+                const charSpan = document.createElement('span');
+                charSpan.className = 'character';
+                charSpan.textContent = word;
+
+                // 隨機初始位置 (%)
+                const randomX = Math.random() * 80 + 10;
+                const randomY = Math.random() * 80 + 10;
+                charSpan.style.left = `${randomX}%`;
+                charSpan.style.top = `${randomY}%`;
+
+                // 隨機大小、旋轉和動畫延遲
+                const randomSize = Math.random() * 1 + 1.5; // 1.5rem to 2.5rem
+                const randomRotate = Math.random() * 20 - 10; // -10deg to 10deg
+                const randomDelay = Math.random() * 15; // 0s to 15s延遲
+
+                charSpan.style.fontSize = `${randomSize}rem`;
+                charSpan.style.transform = `rotate(${randomRotate}deg)`;
+                charSpan.style.animationDelay = `${-randomDelay}s`; // 使用負值讓動畫立刻開始並在不同階段
+
+                charContainer.appendChild(charSpan);
+            });
+        }
+
+        // 處理水波紋點擊事件
+        container.addEventListener('click', (e) => {
+            const rect = container.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            createRipple(x, y);
+        });
+
+        function createRipple(x, y) {
+            const ripple = document.createElement('div');
+            ripple.className = 'ripple';
+            ripple.style.left = `${x}px`;
+            ripple.style.top = `${y}px`;
+
+            // 將水波紋加入水池，並在動畫結束後移除
+            container.appendChild(ripple);
+            ripple.addEventListener('animationend', () => {
+                ripple.remove();
+            });
+        }
+
+        // 處理音樂控制與開始介面
+        let isPlaying = false;
+
+        function toggleMusic() {
+            if (isPlaying) {
+                music.pause();
+                musicToggle.textContent = '🔇';
+            } else {
+                music.play();
+                musicToggle.textContent = '🔊';
+            }
+            isPlaying = !isPlaying;
+        }
+
+        musicToggle.addEventListener('click', (e) => {
+            e.stopPropagation(); // 防止觸發水波紋
+            toggleMusic();
+        });
+
+        // 點擊開始介面以進入主程式並播放音樂（處理瀏覽器限制）
+        startScreen.addEventListener('click', () => {
+            startScreen.style.opacity = '0';
+            setTimeout(() => {
+                startScreen.style.display = 'none';
+            }, 1000);
+
+            // 初始化文字與音樂
+            createCharacters();
+            music.play().then(() => {
+                isPlaying = true;
+                musicToggle.textContent = '🔊';
+            }).catch(error => {
+                console.log("自動播放被攔截，請手動開啟音樂。");
+                isPlaying = false;
+                musicToggle.textContent = '🔇';
+            });
+        });
+
+    </script>
+</body>
+</html>
